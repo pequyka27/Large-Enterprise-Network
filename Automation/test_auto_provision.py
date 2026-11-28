@@ -381,7 +381,7 @@ class SecurityConfigTests(unittest.TestCase):
                 acl = config.split("ip access-list extended GUEST_IN\n", 1)[1].split("!", 1)[0]
                 self.assertIn("permit udp any eq bootpc any eq bootps", acl)
                 for protocol in ("udp", "tcp"):
-                    dns = f"permit {protocol} any host 10.10.254.1 eq domain"
+                    dns = f"permit {protocol} any host 10.10.9.50 eq domain"
                     self.assertLess(acl.index(dns), acl.index("deny ip any 10.0.0.0"))
                 self.assertLess(acl.index("deny ip any 192.168.0.0"), acl.index("permit ip any any"))
                 self.assertIn(f"interface {interface}\n ip access-group GUEST_IN in\n ipv6 traffic-filter GUEST_V6_IN in", config)

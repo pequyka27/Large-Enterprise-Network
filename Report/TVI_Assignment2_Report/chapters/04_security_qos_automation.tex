@@ -1,0 +1,61 @@
+\section{Security, QoS \& Network Automation Strategy}
+\label{sec:sec_qos_auto}
+
+\subsection{Security Posture, Micro-Segmentation \& Zero-Trust Hardening}
+TVI enforces defense-in-depth across Layer 2 access ports, Layer 3 VLAN boundaries, and device management planes:
+
+\subsubsection{Guest Micro-Segmentation (IPv4 \& IPv6 ACLs)}
+The \texttt{GUEST} VLAN (\texttt{VLAN 40}) is strictly isolated at the first Layer 3 boundary (\texttt{Vlan40} on \texttt{HCMC-DIST-SW01/02} and \texttt{Gi0/1.40} on branch edge routers):
+\begin{itemize}
+  \item \textbf{IPv4 \texttt{GUEST\_IN}:} Explicitly permits only DHCP (\texttt{bootpc/bootps}) and DNS (\texttt{UDP/TCP 53}) to \texttt{HQ-SRV01 (10.10.9.50)}, then denies all traffic destined to RFC 1918 private blocks (\texttt{10.0.0.0/8}, \texttt{192.168.0.0/16}, \texttt{172.16.0.0/12}) and WAN public \texttt{/30} edge subnets (\texttt{203.0.113.0/30}, \texttt{198.51.100.0/30}, \texttt{192.0.2.0/30}) before permitting Internet traffic (\texttt{permit ip any any}). Blocking the WAN \texttt{/30} blocks prevents guests from probing or SSHing to Edge Router public interfaces.
+  \item \textbf{IPv6 \texttt{GUEST\_V6\_IN}:} Permits Neighbor Discovery (\texttt{nd-ns}, \texttt{nd-na}, \texttt{router-solicitation}) and DHCPv6 (\texttt{UDP 546/547}), denies \texttt{2001:db8:7a1::/48}, ULA (\texttt{fc00::/7}), and link-local (\texttt{fe80::/10}) internal targets, and permits external IPv6 traffic.
+\end{itemize}
+
+\subsubsection{NAT/PAT Overload with VPN Exemption}
+All three Edge Routers perform PAT (\texttt{ip nat inside source list NAT\_INSIDE interface Gi0/0 overload}) for local Internet access. Crucially, ACL \texttt{NAT\_INSIDE} denies \texttt{10.0.0.0/8} to \texttt{10.0.0.0/8} and \texttt{192.168.0.0/16} prior to \texttt{permit ip 10.0.0.0 0.255.255.255 any}, ensuring inter-site corporate and management traffic routed over GRE/IPsec is never translated.
+
+\subsubsection{Layer 2 Access Security \& Device Hardening}
+\begin{itemize}
+  \item \textbf{Port Security \& Blackhole Ports:} Access ports enable \texttt{switchport port-security} (\texttt{maximum 2}, \texttt{violation restrict}, \texttt{mac-address sticky}) alongside \texttt{bpduguard enable}. Unused ports are shut down and assigned to \texttt{VLAN 999 (BLACKHOLE)}.
+  \item \textbf{DHCP Snooping \& Dynamic ARP Inspection (DAI):} Enabled on \texttt{HANOI-RND-SW02} and \texttt{DANANG-LOG-SW01} for VLANs \texttt{10,20,30,40}, with \texttt{ip dhcp snooping trust} and \texttt{ip arp inspection trust} restricted strictly to uplink trunks (\texttt{Po1}, \texttt{Gi0/1--2} in Hanoi; \texttt{Gi0/0} in Da Nang), mitigating rogue DHCP servers and ARP spoofing.
+  \item \textbf{Management Plane Hardening:} Telnet and HTTP/HTTPS are disabled (\texttt{transport input ssh}, \texttt{no ip http server}), local AAA (\texttt{TVI\_LOCAL}) secures VTY \texttt{0--15}, \texttt{no cdp enable} suppresses topology leakage on WAN \texttt{Gi0/0}, SNMPv3 uses \texttt{authPriv} (SHA + AES-128), and Syslog (\texttt{logging buffered 64000 informational}) + NTP (\texttt{10.10.254.1}) standardize audit timestamps.
+\end{itemize}
+
+\subsection{Quality of Service (DiffServ MQC)}
+To protect latency-sensitive Voice and Video traffic across congested WAN links, all three Edge Routers apply a 3-tier Modular QoS CLI (MQC) policy \texttt{TVI\_WAN\_QOS\_POLICY} outbound on \texttt{GigabitEthernet0/0}, paired with \texttt{qos pre-classify} on \texttt{Tunnel10} and \texttt{Tunnel20} so the router retains the inner DSCP header before GRE/IPsec encapsulation.
+
+\begin{table}[H]
+  \centering
+  \caption{TVI WAN DiffServ MQC Policy (\texttt{TVI\_WAN\_QOS\_POLICY} on \texttt{Gi0/0})}
+  \label{tab:qos_policy}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.25cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{1.9cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Class-Map} & \textbf{Match Criteria} & \textbf{DSCP (ToS)} & \textbf{Queuing Action} & \textbf{Purpose} \\
+    \hline
+    \texttt{CM\_VOICE} & SIP (\texttt{UDP 5060}), RTP (\texttt{16384--32767}), or \texttt{dscp ef} & \texttt{EF (46)} / ToS \texttt{184} & LLQ (\texttt{priority percent 20}) + \texttt{set dscp ef} & Strict low-latency forwarding for real-time VoIP traffic. \\
+    \hline
+    \texttt{CM\_VIDEO} & RTP/RTCP (\texttt{UDP 5004--5005}) or \texttt{dscp af31} & \texttt{AF31 (26)} / ToS \texttt{104} & CBWFQ (\texttt{bandwidth percent 30}) + \texttt{set dscp af31} & Guaranteed bandwidth for video conferencing without starving Voice. \\
+    \hline
+    \texttt{class-default} & All remaining traffic & Best Effort (\texttt{0}) & \texttt{fair-queue} & Fair scheduling of bulk data and file transfers. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{graphics/Figure_7_4_T11_QoS_PolicyMap_Complete.png}
+  \caption{Live \texttt{show policy-map interface GigabitEthernet0/0} Output Showing \texttt{CM\_VOICE} (\texttt{EF 46}), \texttt{CM\_VIDEO} (\texttt{AF31 26}), and \texttt{class-default} Counters}
+  \label{fig:qos_verify}
+\end{figure}
+
+\subsection{Network Automation Workflow (Step 9)}
+TVI eliminates manual CLI drift across all six campus switches (\texttt{192.168.1.10}, \texttt{192.168.1.2--3}, \texttt{192.168.2.10--11}, \texttt{192.168.3.10}) using a modular Python + Netmiko automation suite in \texttt{Automation/}:
+\begin{itemize}
+  \item \textbf{Externalized Inventory \& Zero Hardcoded Secrets:} \texttt{inventory.yaml} stores hostnames, management IPs, SSH ports, roles, and sites. \texttt{auto\_provision.py} reads credentials exclusively from environment variables (\texttt{TVI\_USERNAME}, \texttt{TVI\_PASSWORD}, \texttt{TVI\_SECRET}) or interactive \texttt{getpass()} prompts.
+  \item \textbf{Atomic Timestamped Backups:} Before and after applying changes (and under a \texttt{failed} stage if an error occurs), \texttt{backup\_device()} captures \texttt{show running-config} and \texttt{show ip interface brief} and writes them atomically via temporary files to \texttt{backups/<hostname>\_<UTC>\_<stage>.cfg}.
+  \item \textbf{Idempotent Drift Remediation:} {\small\texttt{get\_missing\_vlans()}} compares \texttt{show vlan brief} against the eight \texttt{TARGET\_VLANS} (including \texttt{VLAN 50 HQ\_SERVERS}), while {\small\texttt{get\_missing\_baseline()}} audits AAA, NTP (\texttt{10.10.254.1}), MOTD banner, Syslog, and VTY \texttt{0--15} SSH settings. Only missing or drifted items are pushed; compliant switches report \textit{No changes needed (idempotent)}.
+  \item \textbf{Fault Tolerance \& Testing:} {\small\texttt{NetmikoTimeoutException}} and {\small\texttt{NetmikoAuthenticationException}} are caught per device and logged to \texttt{logs/automation.log} and per-device session logs without crashing the run for healthy switches. CLI flags \texttt{{-}{-}check-inventory} and \texttt{{-}{-}dry-run} support safe pre-flight validation, backed by \textbf{27/27 passing unit tests} in \texttt{test\_auto\_provision.py}.
+\end{itemize}

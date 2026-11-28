@@ -1,0 +1,6 @@
+\babel@toc {english}{}\relax 
+\contentsline {figure}{\numberline {2.1}{\ignorespaces TVI Logical Network Topology showing Sites, VLANs, Trust Zones, and Routing Boundaries}}{9}{figure.caption.6}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces TVI Physical Cabling Topology and Port-to-Port Interconnects in EVE-NG}}{9}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Verification of GRE/IPsec \texttt {Tunnel10} and \texttt {Tunnel20} Status (\texttt {up/up}) and End-to-End Tunnel Ping}}{15}{figure.caption.12}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Verification of Active ISAKMP SA (\texttt {QM\_IDLE}) and IPsec ESP Encryption/Decryption Packet Counters}}{15}{figure.caption.13}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Live \texttt {show policy-map interface GigabitEthernet0/0} Output Showing \texttt {CM\_VOICE} (\texttt {EF 46}), \texttt {CM\_VIDEO} (\texttt {AF31 26}), and \texttt {class-default} Counters}}{18}{figure.caption.15}%

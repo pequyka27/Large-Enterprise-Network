@@ -20,7 +20,7 @@
         <mxCell id="6" value="ISP-CLOUD-RTR01&#10;BGP AS 65100 | Lo0 8.8.8.8/32" style="html=1;pointerEvents=1;dashed=0;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=10;shape=mxgraph.cisco.routers.router;fillColor=#036897;" vertex="1" parent="1">
           <mxGeometry x="860" y="60" width="60" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="7" value="HCMC-EDGE-RTR01&#10;AS 65001 | Lo0 10.10.254.1&#10;OSPFv2/v3 | DHCP+DNS+NTP" style="html=1;pointerEvents=1;dashed=0;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=10;shape=mxgraph.cisco.routers.router;fillColor=#036897;" vertex="1" parent="1">
+        <mxCell id="7" value="HCMC-EDGE-RTR01&#10;AS 65001 | Lo0 10.10.254.1&#10;OSPFv2/v3 | NAT+QoS+NTP" style="html=1;pointerEvents=1;dashed=0;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=10;shape=mxgraph.cisco.routers.router;fillColor=#036897;" vertex="1" parent="1">
           <mxGeometry x="380" y="250" width="60" height="40" as="geometry" />
         </mxCell>
         <mxCell id="8" value="HCMC-CORE-SW01&#10;L2 Core | STP Root (24576)&#10;SVI99 .10" style="html=1;pointerEvents=1;dashed=0;strokeColor=#ffffff;strokeWidth=2;verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=10;shape=mxgraph.cisco.switches.workgroup_switch;fillColor=#036897;" vertex="1" parent="1">

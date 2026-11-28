@@ -15,7 +15,8 @@ Tài liệu tham chiếu đấu nối cáp mạng (Port-to-Port Interconnect) gi
 | **HCMC-CORE-SW01** | `Gi0/3` | **HCMC-DIST-SW02** | `Gi0/1` | Port-Channel 2 (LACP Active, 802.1Q Trunk) |
 | **HCMC-CORE-SW01** | `Gi1/0` | **HCMC-DIST-SW02** | `Gi0/2` | Port-Channel 2 (LACP Active, 802.1Q Trunk) |
 | **HCMC-DIST-SW01** | `Gi0/3` | **HCMC-DIST-SW02** | `Gi0/3` | Cross-Link Trunk (Dự phòng L2, Rapid-PVST block) |
-| **HCMC-CORE-SW01** | `Gi1/1` | **MGMT (Cloud1/pnet1)** | `eth0` | Access VLAN 99 (Kết nối Laptop Automation) |
+| **HCMC-CORE-SW01** | `Gi1/1` | **MGMT (Cloud1/pnet0)** | `eth0` | Access VLAN 99 (Kết nối Laptop Automation) |
+| **HCMC-CORE-SW01** | `Gi1/2` | **HQ-SRV01 (Alpine Linux)** | `eth0` | Access VLAN 50 (`10.10.9.50/24` — Dedicated DHCP/DNS/NTP Server) |
 | **HCMC-DIST-SW01** | `Gi1/0` | **PC-HQ-EXEC** | `eth0` | Access VLAN 10 (`10.10.4.0/23`) |
 | **HCMC-DIST-SW01** | `Gi1/1` | **PC-HQ-GUEST** | `eth0` | Access VLAN 40 (`10.10.6.0/23`) |
 | **HCMC-DIST-SW02** | `Gi1/0` | **PC-HQ-RND** | `eth0` | Access VLAN 20 (`10.10.0.0/22`) |

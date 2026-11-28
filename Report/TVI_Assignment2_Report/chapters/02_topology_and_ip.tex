@@ -1,0 +1,176 @@
+\section{Architecture, Topology Diagrams \& IP Addressing Schema}
+\label{sec:topology_ip}
+
+\subsection{Logical and Physical Network Topologies}
+The TVI enterprise network is organized into four clear routing and trust domains:
+\begin{enumerate}
+  \item \textbf{HCMC Headquarters (\texttt{10.10.0.0/16}):} Employs a redundant three-tier campus design (\texttt{HCMC-CORE-SW01}, \texttt{HCMC-DIST-SW01/02}, and \texttt{HCMC-EDGE-RTR01}). Layer 2/Layer 3 demarcation occurs at the distribution SVIs, while \texttt{VLAN 100} (\texttt{10.10.255.0/29}) provides a dedicated Layer 3 transit boundary to the HQ Edge Router. \texttt{HQ-SRV01} (\texttt{10.10.9.50}) resides in isolated \texttt{VLAN 50 (HQ\_SERVERS)} attached to \texttt{HCMC-CORE-SW01}.
+  \item \textbf{Hanoi R\&D Campus (\texttt{10.20.0.0/16}):} Uses a Router-on-a-Stick gateway (\texttt{HANOI-RND-RTR01}) trunked to \texttt{HANOI-RND-SW01}, which aggregates \texttt{HANOI-RND-SW02} via LACP \texttt{Port-channel1}.
+  \item \textbf{Da Nang Logistics Hub (\texttt{10.30.0.0/16}):} Uses a Router-on-a-Stick gateway (\texttt{DANANG-LOG-RTR01}) trunked to \texttt{DANANG-LOG-SW01} supporting logistics operations and future IoT scaling.
+  \item \textbf{ISP Cloud \& WAN Demarcation:} \texttt{ISP-CLOUD-RTR01 (AS 65100)} terminates three \texttt{/30} public eBGP links (\texttt{203.0.113.0/30}, \texttt{198.51.100.0/30}, \texttt{192.0.2.0/30}) and simulates Internet destination \texttt{8.8.8.8/32}.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/TVI_Logical_Topology.png}
+  \caption{TVI Logical Network Topology showing Sites, VLANs, Trust Zones, and Routing Boundaries}
+  \label{fig:logical_topo}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/TVI_Physical_Topology.png}
+  \caption{TVI Physical Cabling Topology and Port-to-Port Interconnects in EVE-NG}
+  \label{fig:physical_topo}
+\end{figure}
+
+\subsection{Port-to-Port Cabling Matrix (20-Node EVE-NG Lab)}
+\Cref{tab:cabling_matrix} documents the exact physical and logical links verified in \texttt{EVE\_Lab/TVI\_Lab.unl}.
+
+\begin{table}[H]
+  \centering
+  \caption{Verified Port-to-Port Cabling Matrix across HCMC HQ, Hanoi, Da Nang, and ISP}
+  \label{tab:cabling_matrix}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|l|l|l|l|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Device A} & \textbf{Port A} & \textbf{Device B} & \textbf{Port B} & \textbf{Link Type \& Role} \\
+    \hline
+    \texttt{HCMC-EDGE-RTR01} & \texttt{Gi0/0} & \texttt{ISP-CLOUD-RTR01} & \texttt{Gi0/0} & WAN Underlay \texttt{203.0.113.0/30} (eBGP) \\
+    \hline
+    \texttt{HCMC-EDGE-RTR01} & \texttt{Gi0/1} & \texttt{HCMC-CORE-SW01} & \texttt{Gi0/0} & LAN Transit \texttt{VLAN 100} (\texttt{10.10.255.0/29}) \\
+    \hline
+    \texttt{HCMC-CORE-SW01} & \texttt{Gi0/1--2} & \texttt{HCMC-DIST-SW01} & \texttt{Gi0/1--2} & \texttt{Po1} LACP Active 802.1Q Trunk \\
+    \hline
+    \texttt{HCMC-CORE-SW01} & \texttt{Gi0/3, 1/0} & \texttt{HCMC-DIST-SW02} & \texttt{Gi0/1--2} & \texttt{Po2} LACP Active 802.1Q Trunk \\
+    \hline
+    \texttt{HCMC-DIST-SW01} & \texttt{Gi0/3} & \texttt{HCMC-DIST-SW02} & \texttt{Gi0/3} & L2 Backup Cross-Link Trunk \\
+    \hline
+    \texttt{HCMC-CORE-SW01} & \texttt{Gi1/1} & \texttt{MGMT (pnet0)} & \texttt{eth0} & Access \texttt{VLAN 99} (Automation SSH) \\
+    \hline
+    \texttt{HCMC-CORE-SW01} & \texttt{Gi1/2} & \texttt{HQ-SRV01} & \texttt{eth0} & Access \texttt{VLAN 50} (\texttt{10.10.9.50/24}) \\
+    \hline
+    \texttt{HCMC-DIST-SW01} & \texttt{Gi1/0, 1/1} & \texttt{PC-EXEC, PC-GUEST} & \texttt{eth0} & Access \texttt{VLAN 10}, \texttt{VLAN 40} \\
+    \hline
+    \texttt{HCMC-DIST-SW02} & \texttt{Gi1/0, 1/1} & \texttt{PC-RND, PC-LOG} & \texttt{eth0} & Access \texttt{VLAN 20}, \texttt{VLAN 30} \\
+    \hline
+    \texttt{HANOI-RND-RTR01} & \texttt{Gi0/0} & \texttt{ISP-CLOUD-RTR01} & \texttt{Gi0/1} & WAN Underlay \texttt{198.51.100.0/30} (eBGP) \\
+    \hline
+    \texttt{HANOI-RND-RTR01} & \texttt{Gi0/1} & \texttt{HANOI-RND-SW01} & \texttt{Gi0/0} & Router-on-a-Stick 802.1Q Trunk \\
+    \hline
+    \texttt{HANOI-RND-SW01} & \texttt{Gi0/1--2} & \texttt{HANOI-RND-SW02} & \texttt{Gi0/1--2} & \texttt{Po1} LACP Active 802.1Q Trunk \\
+    \hline
+    \texttt{HANOI-RND-SW01} & \texttt{Gi1/0} & \texttt{PC-HN-EXEC} & \texttt{eth0} & Access \texttt{VLAN 10} \\
+    \hline
+    \texttt{HANOI-RND-SW02} & \texttt{Gi1/0, 1/1} & \texttt{PC-HN-RND, GUEST} & \texttt{eth0} & Access \texttt{VLAN 20}, \texttt{VLAN 40} \\
+    \hline
+    \texttt{DANANG-LOG-RTR01} & \texttt{Gi0/0} & \texttt{ISP-CLOUD-RTR01} & \texttt{Gi0/2} & WAN Underlay \texttt{192.0.2.0/30} (eBGP) \\
+    \hline
+    \texttt{DANANG-LOG-RTR01} & \texttt{Gi0/1} & \texttt{DANANG-LOG-SW01} & \texttt{Gi0/0} & Router-on-a-Stick 802.1Q Trunk \\
+    \hline
+    \texttt{DANANG-LOG-SW01} & \texttt{Gi1/0, 1/1} & \texttt{PC-DN-LOG, GUEST} & \texttt{eth0} & Access \texttt{VLAN 30}, \texttt{VLAN 40} \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{IPv4 VLSM Addressing Strategy}
+Each region is assigned a contiguous \texttt{/16} private block to enable clean OSPF route summarization at branch ABRs and non-overlapping ACLs, while out-of-band/in-band management uses \texttt{192.168.1.0/24}, \texttt{192.168.2.0/24}, and \texttt{192.168.3.0/24}. Subnets are right-sized using Variable Length Subnet Masking (VLSM) from largest to smallest host requirement, supporting 4,000+ immediate users and reserving \texttt{10.30.64.0/18} (16,382 hosts) in Da Nang for 10,000+ IoT endpoints without wasting address space.
+
+\begin{table}[H]
+  \centering
+  \caption{HCMC Headquarters VLSM Allocation (\texttt{10.10.0.0/16} \& Management \texttt{192.168.1.0/24})}
+  \label{tab:vlsm_hq}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|c|l|l|>{\raggedright\arraybackslash}X|c|c|c|}
+    \hline
+    \textbf{VLAN} & \textbf{Name} & \textbf{Subnet CIDR} & \textbf{Usable Range (Cap.)} & \textbf{HSRP VIP} & \textbf{SW01} & \textbf{SW02} \\
+    \hline
+    20 & \texttt{RND\_ENGINEERING} & \texttt{10.10.0.0/22} & \texttt{.0.1--.3.254} (1,022) & \texttt{10.10.0.1} & \texttt{.0.2} & \texttt{.0.3} \\
+    \hline
+    10 & \texttt{EXEC\_FINANCE} & \texttt{10.10.4.0/23} & \texttt{.4.1--.5.254} (510) & \texttt{10.10.4.1} & \texttt{.4.2} & \texttt{.4.3} \\
+    \hline
+    40 & \texttt{GUEST} & \texttt{10.10.6.0/23} & \texttt{.6.1--.7.254} (510) & \texttt{10.10.6.1} & \texttt{.6.2} & \texttt{.6.3} \\
+    \hline
+    30 & \texttt{LOGISTICS\_OPS} & \texttt{10.10.8.0/24} & \texttt{.8.1--.8.254} (254) & \texttt{10.10.8.1} & \texttt{.8.2} & \texttt{.8.3} \\
+    \hline
+    50 & \texttt{HQ\_SERVERS} & \texttt{10.10.9.0/24} & \texttt{.9.1--.9.254} (\texttt{SRV01: .50}) & \texttt{10.10.9.1} & \texttt{.9.2} & \texttt{.9.3} \\
+    \hline
+    99 & \texttt{MANAGEMENT} & \texttt{192.168.1.0/24} & \texttt{.1.1--.1.254} (\texttt{CORE: .10}) & \texttt{192.168.1.1} & \texttt{.1.2} & \texttt{.1.3} \\
+    \hline
+    100 & \texttt{HQ\_TRANSIT} & \texttt{10.10.255.0/29} & \texttt{.255.1--.255.6} (6) & --- & \texttt{.255.2} & \texttt{.255.3} \\
+    \hline
+    Lo0 & Loopbacks & \texttt{10.10.254.0/24} & \texttt{.254.1} (EDGE), \texttt{.2}, \texttt{.3} & --- & \texttt{.254.2} & \texttt{.254.3} \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Branch VLSM Allocations for Hanoi (\texttt{10.20.0.0/16}) and Da Nang (\texttt{10.30.0.0/16})}
+  \label{tab:vlsm_branches}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|l|c|>{\raggedright\arraybackslash}p{3.0cm}|l|>{\raggedright\arraybackslash}X|c|}
+    \hline
+    \textbf{Site} & \textbf{VLAN} & \textbf{Name} & \textbf{Subnet CIDR} & \textbf{Usable Range (Cap.)} & \textbf{Gateway} \\
+    \hline
+    Hanoi & 20 & \texttt{RND\_ENGINEERING} & \texttt{10.20.0.0/22} & \texttt{.0.1--.3.254} (1,022) & \texttt{10.20.0.1} \\
+    \hline
+    Hanoi & 40 & \texttt{GUEST} & \texttt{10.20.4.0/23} & \texttt{.4.1--.5.254} (510) & \texttt{10.20.4.1} \\
+    \hline
+    Hanoi & 10 & \texttt{EXEC\_FINANCE} & \texttt{10.20.6.0/24} & \texttt{.6.1--.6.254} (254) & \texttt{10.20.6.1} \\
+    \hline
+    Hanoi & 30 & \texttt{LOGISTICS\_OPS} & \texttt{10.20.7.0/26} & \texttt{.7.1--.7.62} (62) & \texttt{10.20.7.1} \\
+    \hline
+    Hanoi & 99 & \texttt{MANAGEMENT} & \texttt{192.168.2.0/24} & \texttt{SW01: .10, SW02: .11} & \texttt{192.168.2.1} \\
+    \hline
+    Da Nang & 30 & \texttt{LOGISTICS\_OPS} (+IoT) & \texttt{10.30.0.0/22} & \texttt{.0.1--.3.254} (1,022) & \texttt{10.30.0.1} \\
+    \hline
+    Da Nang & 40 & \texttt{GUEST} & \texttt{10.30.4.0/24} & \texttt{.4.1--.4.254} (254) & \texttt{10.30.4.1} \\
+    \hline
+    Da Nang & 10 & \texttt{EXEC\_FINANCE} & \texttt{10.30.5.0/26} & \texttt{.5.1--.5.62} (62) & \texttt{10.30.5.1} \\
+    \hline
+    Da Nang & 20 & \texttt{RND\_ENGINEERING} & \texttt{10.30.5.64/27} & \texttt{.5.65--.5.94} (30) & \texttt{10.30.5.65} \\
+    \hline
+    Da Nang & IoT & \textit{Future IoT Reserve} & \texttt{10.30.64.0/18} & \texttt{.64.1--.127.254} (16,382) & \textit{Reserved} \\
+    \hline
+    Da Nang & 99 & \texttt{MANAGEMENT} & \texttt{192.168.3.0/24} & \texttt{SW01: .10} & \texttt{192.168.3.1} \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Hierarchical IPv6 Dual-Stack Schema}
+TVI allocates \texttt{/64} prefixes deterministically from the enterprise \texttt{2001:db8:7a1::/48} block using the convention \texttt{2001:db8:7a1:SVV::/64}, where \texttt{S} denotes the site (\texttt{1}=HCMC, \texttt{2}=Hanoi, \texttt{3}=Da Nang) and \texttt{VV} denotes the VLAN ID (\texttt{ff} for transit). Endpoints obtain Global Unicast Addresses (GUA) via SLAAC.
+
+\begin{table}[H]
+  \centering
+  \caption{Hierarchical IPv6 GUA Allocation and Gateway Mapping}
+  \label{tab:ipv6_schema}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{|l|l|l|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Site / VLAN} & \textbf{IPv6 Prefix} & \textbf{Gateway / Router IP} & \textbf{High Availability \& Routing Role} \\
+    \hline
+    HQ VLAN 10 & \texttt{2001:db8:7a1:110::/64} & \texttt{::2} / \texttt{::3} & Dual-Stack HSRPv2 Grp 110 (\texttt{FE80::5:73FF:FEA0:6E}) \\
+    \hline
+    HQ VLAN 20 & \texttt{2001:db8:7a1:120::/64} & \texttt{::2} / \texttt{::3} & Dual-Stack HSRPv2 Grp 120 (\texttt{FE80::5:73FF:FEA0:78}) \\
+    \hline
+    HQ VLAN 30 & \texttt{2001:db8:7a1:130::/64} & \texttt{::2} / \texttt{::3} & Dual-Stack HSRPv2 Grp 130 (\texttt{FE80::5:73FF:FEA0:82}) \\
+    \hline
+    HQ VLAN 40 & \texttt{2001:db8:7a1:140::/64} & \texttt{::2} / \texttt{::3} & Dual-Stack HSRPv2 Grp 140 + \texttt{GUEST\_V6\_IN} \\
+    \hline
+    HQ Transit 100 & \texttt{2001:db8:7a1:1ff::/64} & EDGE \texttt{::1}, DIST \texttt{::2/::3} & OSPFv3 Area 0 (Edge) + Static/Floating Backup \\
+    \hline
+    Hanoi VLAN 20 & \texttt{2001:db8:7a1:220::/64} & \texttt{2001:db8:7a1:220::1} & SLAAC + OSPFv3 Area 1 (\texttt{Gi0/1.20}) \\
+    \hline
+    Da Nang VLAN 30 & \texttt{2001:db8:7a1:330::/64} & \texttt{2001:db8:7a1:330::1} & SLAAC + OSPFv3 Area 2 (\texttt{Gi0/1.30}) \\
+    \hline
+  \end{tabularx}
+\end{table}

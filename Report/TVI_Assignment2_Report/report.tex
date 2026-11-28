@@ -1,0 +1,100 @@
+\documentclass[twoside,final]{hcmut-report}
+\usepackage{codespace}
+
+% Encodings and Symbols
+\usepackage{gensymb,textcomp}
+
+% Tables and Lists
+\usepackage{array,longtable,multicol,multirow,siunitx,tabularx}
+\usepackage{enumitem}
+
+% Graphics and Floats
+\usepackage{caption,float}
+\usepackage[export]{adjustbox}
+
+% References
+\usepackage[nameinlink]{cleveref}
+
+% Cover Page Metadata
+\coursename{Computer Networking \& Network Administration}
+\reporttype{Assignment 2 --- Technical Explanation Report}
+\title{TechViet Innovations (TVI):\\Enterprise Network Design \& Implementation}
+\advisor{& Vũ Thành Tài &}
+\stuname{%
+  & Phương Quốc Khanh & 2452488 \\
+  & Huỳnh Tấn Lộc & 2452703 \\
+  & Vũ Đức Minh & 2452774 \\
+  & Nguyễn Phú Quân & 2453077 \\
+}
+
+\AtBeginDocument{\counterwithin{lstlisting}{section}}
+
+\begin{document}
+\coverpage%
+
+\section*{Member List \& Contribution Breakdown}
+\addcontentsline{toc}{section}{Member List \& Contribution Breakdown}
+\newcounter{memberrowno}
+\setcounter{memberrowno}{0}
+\begin{center}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|>{\stepcounter{memberrowno}\thememberrowno}c|l|c|>{\raggedright\arraybackslash}X|c|}
+    \hline
+    \multicolumn{1}{|c|}{\textbf{No.}} & \textbf{Full Name} & \textbf{Student ID} & \textbf{Primary Responsibilities} & \textbf{Contrib.} \\
+    \hline
+    & Phương Quốc Khanh & 2452488 & WAN Overlay (GRE/IPsec), QoS (DiffServ MQC), Topology Integration, Live Verification \& Report Assembly & 30\% \\
+    \hline
+    & Huỳnh Tấn Lộc & 2452703 & Campus Layer 2 (VLANs, 802.1Q, LACP, Rapid-PVST+), Dual-Stack HSRPv2, Centralized Linux DHCP/DNS/NTP (\texttt{HQ-SRV01}) & 25\% \\
+    \hline
+    & Vũ Đức Minh & 2452774 & IPv4 VLSM \& IPv6 GUA Schema, Underlay Routing (OSPFv2/OSPFv3), eBGP Direct Cloud Access & 25\% \\
+    \hline
+    & Nguyễn Phú Quân & 2453077 & Security Hardening (NAT/PAT, Guest ACLs, Port Security, DHCP Snooping, DAI, SSHv2/SNMPv3) \& Python Automation & 20\% \\
+    \hline
+    \multicolumn{4}{|r|}{\textbf{Total Contribution}} & \textbf{100\%} \\
+    \hline
+  \end{tabularx}
+\end{center}
+
+\clearpage
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+\input{chapters/01_executive_summary.tex}
+\input{chapters/02_topology_and_ip.tex}
+\input{chapters/03_core_infra_and_wan.tex}
+\input{chapters/04_security_qos_automation.tex}
+\input{chapters/05_testing_failover_conclusion.tex}
+
+\clearpage
+\begin{thebibliography}{9}
+  \bibitem{tvi_spec}
+  Faculty of Computer Science and Engineering, HCMUT,
+  \textit{Course Major Project: Advanced Enterprise Network Design \& Implementation (TechViet Innovations Scenario)},
+  Assignment 2 Specification, 2026.
+
+  \bibitem{rfc2597}
+  J. Heinanen, F. Baker, W. Weiss, and J. Wroclawski,
+  \textit{Assured Forwarding PHB Group},
+  IETF RFC 2597, June 1999.
+
+  \bibitem{rfc3246}
+  B. Davie et al.,
+  \textit{An Expedited Forwarding PHB (Per-Hop Behavior)},
+  IETF RFC 3246, March 2002.
+
+  \bibitem{cisco_qos}
+  Cisco Systems,
+  \textit{Quality of Service Configuration Guide: Modular QoS CLI (MQC) and Pre-Classify on GRE/IPsec Tunnels},
+  Cisco IOS 15.2 Documentation.
+
+  \bibitem{netmiko}
+  K. Byers,
+  \textit{Netmiko: Multi-vendor library to simplify Paramiko SSH connections to network devices},
+  GitHub Repository, \url{https://github.com/ktbyers/netmiko}.
+\end{thebibliography}
+
+\end{document}

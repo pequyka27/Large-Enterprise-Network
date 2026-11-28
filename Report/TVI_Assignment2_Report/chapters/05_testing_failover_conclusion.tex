@@ -1,0 +1,61 @@
+\section{Testing, Verification, Failover \& Conclusion}
+\label{sec:testing_failover}
+
+\subsection{Live Verification Summary}
+All ten implementation milestones were validated live on the 20-node EVE-NG simulation (\Cref{tab:verification_matrix}).
+
+\begin{table}[H]
+  \centering
+  \caption{Summary of Live Verification Results on the 20-Node EVE-NG Lab}
+  \label{tab:verification_matrix}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Domain} & \textbf{Result} & \textbf{Key Observed Evidence} \\
+    \hline
+    L2, LACP \& STP & \textbf{PASS} & 6/6 switches synced; \texttt{HCMC-CORE-SW01} Root (\texttt{24576}); \texttt{Po1/Po2} active; unused ports shut in \texttt{VLAN 999}. \\
+    \hline
+    HSRPv2 \& Services & \textbf{PASS} & 10 HSRP groups active/standby (6 IPv4 + 4 IPv6) with \texttt{track 1}; 9/9 VPCS leased VLSM IPs from \texttt{HQ-SRV01 (10.10.9.50)} and resolved \texttt{internet.tvi.lab -> 8.8.8.8}. \\
+    \hline
+    OSPF \& eBGP/IPsec & \textbf{PASS} & OSPFv2/v3 \texttt{FULL} 3/3 sites with ABR \texttt{/16} summaries; eBGP \texttt{Established} (local \texttt{trace 8.8.8.8} breakout at HN/DN); \texttt{Tunnel10/20 up/up}, \texttt{QM\_IDLE}, MTU 1400 DF-bit verified. \\
+    \hline
+    Security \& QoS & \textbf{PASS} & Guest blocked from Corp/Mgmt/Server/WAN \texttt{/30} (\texttt{ICMP type 3 code 13}); Port-Sec, Snooping, DAI active; WAN CDP = \texttt{0}; QoS \texttt{EF (46)} / \texttt{AF31 (26)} live counters \texttt{0 drops}. \\
+    \hline
+    Automation (Step 9) & \textbf{PASS} & \texttt{auto\_provision.py}: 6/6 switches idempotent (\texttt{EXIT=0}); VLAN drift auto-remediated with \texttt{before/after} backups; dead-node timeout handled cleanly; 27/27 unit tests PASS. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Failover Convergence ($< 3$ Minutes)}
+Four live fault-injection scenarios confirmed sub-3-minute convergence (\Cref{tab:failover_results}).
+
+\begin{table}[H]
+  \centering
+  \caption{Measured Live Failover Convergence Times}
+  \label{tab:failover_results}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{3.4cm}|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Scenario} & \textbf{Fault Injected} & \textbf{Time} & \textbf{Impact \& Recovery} \\
+    \hline
+    \textbf{F1:} LACP Cable & \texttt{shut} \texttt{CORE Gi0/3} + \texttt{DIST2 Gi0/1} & \textbf{2--17.7\,s} & \texttt{Po2} stayed up via \texttt{Gi1/0}; \texttt{PC-RND -> 8.8.8.8} 3/3 PASS; 2/2 links restored on \texttt{no shut}. \\
+    \hline
+    \textbf{F2:} HSRP SVI & \texttt{shut Vlan20} on \texttt{DIST-SW01} & \textbf{11.9\,s} & \texttt{DIST-SW02} took Active (IPv4/IPv6); traffic uninterrupted; \texttt{DIST-SW01} preempted back on recovery. \\
+    \hline
+    \textbf{F3:} Uplink Track & \texttt{shut Vlan100} on \texttt{DIST-SW01} & \textbf{6.4\,s} & \texttt{track 1} dropped Pri $110 \rightarrow 90$; \texttt{DIST-SW02} took Active, preventing blackhole. \\
+    \hline
+    \textbf{F4:} IPsec Flap & \texttt{shut/no shut Tunnel10} (HN) & \textbf{$< 25$\,s} & ISAKMP \texttt{QM\_IDLE} and OSPFv2/v3 re-converged \texttt{FULL}; HN $\rightarrow$ HQ ping 5/5 (avg 9--10\,ms). \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Key Challenges \& Production Roadmap}
+\label{sec:conclusion}
+\begin{itemize}
+  \item \textbf{Key Challenges Resolved:} Prevented GRE/IPsec fragmentation via \texttt{ip mtu 1400} and \texttt{ip tcp adjust-mss 1360}; preserved encrypted DSCP visibility with \texttt{qos pre-classify}; eliminated HSRP uplink blackholes with \texttt{track 1}; closed Guest $\rightarrow$ WAN \texttt{/30} ACL leaks; compensated for \texttt{vIOS-L2} lacking OSPFv3 using Dual-Stack HSRPv2 + primary/floating IPv6 routes; and resolved an EVE-NG PHP 8 \texttt{firstmac} bug to boot \texttt{HQ-SRV01}.
+  \item \textbf{Conclusion \& Future Work:} The implementation satisfies all 10 rubric milestones. Consistent with instructor feedback during the live demo, future production deployment should expand \texttt{VLAN 50 (HQ\_SERVERS)} into a dedicated redundant \textbf{Spine-and-Leaf EVPN-VXLAN Data Center} protected by NGFW/DMZ, add \textbf{Dual HQ Edge Routers} and \textbf{Dual DHCP/DNS Failover Servers (\texttt{HQ-SRV01/02})} to eliminate remaining single-node SPOFs, and integrate a \textbf{WLC} for Wi-Fi 6/7 operations.
+\end{itemize}

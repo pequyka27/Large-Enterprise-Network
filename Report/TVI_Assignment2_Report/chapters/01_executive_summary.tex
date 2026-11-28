@@ -1,0 +1,44 @@
+\section{Executive Summary \& Business Alignment}
+\label{sec:exec_summary}
+
+\subsection{Business Context and Pain Points}
+\textbf{TechViet Innovations (TVI)} is a Vietnamese technology and logistics conglomerate operating across three primary geographical locations:
+\begin{itemize}
+  \item \textbf{Ho Chi Minh City Headquarters (HQ):} Executive offices, finance, core services, and central IT infrastructure serving \textbf{2,000+ users}.
+  \item \textbf{Hanoi R\&D \& Engineering Campus:} High-bandwidth compute clusters and AI engineering labs serving \textbf{1,500+ users}.
+  \item \textbf{Da Nang Logistics \& Distribution Hub:} Automated warehouse operations and real-time inventory scanning serving \textbf{500+ staff} alongside a planned expansion to \textbf{10,000+ IoT endpoints}.
+\end{itemize}
+
+TVI's legacy network relied on a flat Layer 2/Layer 3 topology, hub-and-spoke WAN backhauling for all Internet/SaaS traffic, and perimeter-only security controls. This legacy model caused frequent broadcast storms, high SaaS application latency for branch offices, single points of failure (SPOFs) at the distribution/access layers, and lateral-movement risks between guest and corporate endpoints.
+
+\subsection{Translating Business Needs into Technical Architecture}
+To support TVI's immediate base of \textbf{4,000+ corporate users} (scalable to \textbf{10,000+ users and 10,000+ IoT endpoints} by 2030) while maintaining high availability and operational agility, the redesigned architecture maps every business requirement to a concrete engineering control (summarized in \Cref{tab:biz_alignment}).
+
+\begin{table}[H]
+  \centering
+  \caption{Alignment of TVI Business Requirements with Network Design Controls}
+  \label{tab:biz_alignment}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Business Need} & \textbf{Technical Goal} & \textbf{Implemented Solution in TVI Lab} \\
+    \hline
+    Eliminate campus downtime \& SPOFs & L2/L3 High Availability & LACP EtherChannels (\texttt{Po1}, \texttt{Po2}), Rapid-PVST+ root enforcement, Dual-Stack HSRPv2 with uplink tracking (\texttt{track 1}), and sub-3-minute failover convergence ($< 18$\,s measured). \\
+    \hline
+    Reduce SaaS/Cloud latency for branches & Direct Cloud Access & Local eBGP peering (\texttt{AS 65001--65003}) at all three sites to \texttt{ISP-CLOUD-RTR01 (AS 65100)} with local NAT/PAT overload, eliminating HQ hair-pinning for Internet traffic. \\
+    \hline
+    Protect sensitive Exec/R\&D WAN traffic & Encrypted Overlay & Hub-and-spoke GRE over IPsec (\texttt{AES-256}, \texttt{SHA-256}, DH Group 14) with \texttt{ip mtu 1400} and \texttt{ip tcp adjust-mss 1360}. \\
+    \hline
+    Guarantee VoIP \& Video quality & Converged WAN QoS & 3-tier DiffServ MQC (\texttt{CM\_VOICE} LLQ 20\% \texttt{EF}, \texttt{CM\_VIDEO} CBWFQ 30\% \texttt{AF31}, \texttt{qos pre-classify}). \\
+    \hline
+    Prevent broadcast storms \& guest intrusion & Micro-segmentation & Strict VLAN isolation, IPv4/IPv6 Guest ACLs (\texttt{GUEST\_IN}, \texttt{GUEST\_V6\_IN}), Port Security, DHCP Snooping, DAI, and Blackhole \texttt{VLAN 999}. \\
+    \hline
+    Eliminate manual CLI drift & IaC Automation & Python + Netmiko idempotent provisioning (\texttt{auto\_provision.py}), YAML inventory, atomic before/after backups, and automated drift remediation. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Simulation Scope and Production Boundary}
+The full multi-site design is simulated live on \textbf{EVE-NG} using \textbf{20 active nodes} (4 Cisco vIOS routers, 6 Cisco vIOS-L2 switches, 1 Alpine Linux centralized DHCP/DNS/NTP server \texttt{HQ-SRV01}, and 9 VPCS endpoints). Within virtualized lab compute constraints, the HQ campus implements a collapsed-core/3-tier distribution model with a dedicated server segment (\texttt{VLAN 50 HQ\_SERVERS}), while enterprise extensions such as a dual-switch Spine-and-Leaf EVPN-VXLAN Data Center fabric, redundant NGFW/ZTNA appliances, and WLC/Wi-Fi 6/7 controllers are documented as production roadmap extensions in \Cref{sec:conclusion}.

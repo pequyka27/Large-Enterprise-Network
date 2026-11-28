@@ -1,0 +1,52 @@
+\section{Core Infrastructure, Services \& WAN Overlay Rationale}
+\label{sec:core_wan}
+
+\subsection{Layer 2 Infrastructure, Link Aggregation \& Loop Prevention}
+To prevent the broadcast storms experienced in TVI's legacy flat network, Layer 2 switching is segmented into seven enterprise-wide VLANs (\texttt{10 EXEC\_FINANCE}, \texttt{20 RND\_ENGINEERING}, \texttt{30 LOGISTICS\_OPS}, \texttt{40 GUEST}, \texttt{50 HQ\_SERVERS}, \texttt{99 MANAGEMENT}, and \texttt{999 BLACKHOLE}) plus \texttt{VLAN 100 (HQ\_TRANSIT)} for the HCMC HQ Core-to-Edge transit boundary (with all eight \texttt{TARGET\_VLANS} standardized programmatically by \texttt{auto\_provision.py}). All switches operate in \texttt{vtp mode transparent} to avoid accidental VLAN database overwrites.
+\begin{itemize}
+  \item \textbf{802.1Q Trunking:} Inter-switch links enforce \texttt{switchport trunk encapsulation dot1q}, \texttt{switchport mode trunk}, and \texttt{switchport nonegotiate} to disable Dynamic Trunking Protocol (DTP) negotiation attacks.
+  \item \textbf{LACP EtherChannel:} Core-to-Distribution links at HQ (\texttt{Po1} to \texttt{DIST-SW01}, \texttt{Po2} to \texttt{DIST-SW02}) and Distribution-to-Access links at Hanoi (\texttt{Po1}) bundle two Gigabit links via \texttt{channel-group X mode active} (IEEE 802.3ad), doubling aggregate bandwidth and providing sub-second link failover if one cable fails.
+  \item \textbf{Rapid-PVST+ Root Enforcement:} \texttt{spanning-tree mode rapid-pvst} replaces legacy 802.1D timers. \texttt{HCMC-CORE-SW01} is explicitly forced as Primary Root Bridge (\texttt{root primary}, priority 24576) and \texttt{HCMC-DIST-SW01} as Secondary Root (\texttt{root secondary}, priority 28672), ensuring deterministic forwarding paths and blocking the redundant \texttt{Gi0/3} cross-link between \texttt{DIST-SW01} and \texttt{DIST-SW02} unless a core uplink fails. Access ports enable \texttt{portfast} and \texttt{bpduguard enable}.
+\end{itemize}
+
+\subsection{First-Hop Redundancy (Dual-Stack HSRPv2) \& Centralized Services}
+\subsubsection{HSRPv2 with Uplink Tracking}
+At HCMC HQ, \texttt{HCMC-DIST-SW01} (priority 110, \texttt{preempt}) and \texttt{HCMC-DIST-SW02} (priority 100) run \textbf{Dual-Stack HSRPv2} across six IPv4 user/server/management SVIs (groups \texttt{10, 20, 30, 40, 50, 99}) and four IPv6 user SVIs (groups \texttt{110, 120, 130, 140} with \texttt{ipv6 autoconfig}). To prevent a Layer 3 blackhole if \texttt{DIST-SW01} loses its upstream transit link to \texttt{HCMC-EDGE-RTR01}, \texttt{track 1 interface Vlan100 line-protocol} is bound to every HSRP group (\texttt{decrement 20}). When \texttt{Vlan100} goes down, priority drops from 110 to 90, forcing immediate failover to \texttt{DIST-SW02}.
+
+\subsubsection{Centralized Linux DHCP/DNS Server (\texttt{HQ-SRV01}) \& NTP}
+Rather than overloading the HQ Edge Router with DHCP/DNS services, TVI deploys a dedicated Alpine Linux server \texttt{HQ-SRV01} (\texttt{10.10.9.50/24}, gateway \texttt{10.10.9.1}) in \texttt{VLAN 50 (HQ\_SERVERS)} running \texttt{dnsmasq} (and \texttt{chrony} for local timekeeping). All 12 enterprise DHCPv4 pools (HQ, Hanoi, and Da Nang) and internal \texttt{tvi.lab} DNS records (e.g., \texttt{internet.tvi.lab -> 8.8.8.8}, \texttt{edge.tvi.lab -> 10.10.254.1}) are served centrally from \texttt{HQ-SRV01}, while Cisco routers and switches synchronize NTP to \texttt{HCMC-EDGE-RTR01 (10.10.254.1, ntp master 3)}. Distribution SVIs at HQ and Router-on-a-Stick subinterfaces at Hanoi and Da Nang forward client \texttt{DHCPDISCOVER} broadcasts across routed and IPsec boundaries using \texttt{ip helper-address 10.10.9.50}.
+
+\subsection{Underlay Routing (OSPFv2 Multi-Area \& OSPFv3)}
+OSPF provides fast internal convergence across sites while isolating topology churn:
+\begin{itemize}
+  \item \textbf{Multi-Area Hierarchy:} \textbf{Area 0} covers HCMC HQ (\texttt{HCMC-EDGE-RTR01}, \texttt{DIST-SW01/02}) and overlay tunnels (\texttt{Tunnel10}, \texttt{Tunnel20}); \textbf{Area 1} covers Hanoi; \textbf{Area 2} covers Da Nang.
+  \item \textbf{ABR Summarization \& Passive Interfaces:} Branch edge routers act as ABRs and summarize internal subnets into Area 0 (\texttt{area 1 range 10.20.0.0 255.255.0.0} and \texttt{area 2 range 10.30.0.0 255.255.0.0}), keeping the HQ routing table compact. \texttt{passive-interface default} prevents OSPF hello adjacencies on user/guest VLANs, allowing adjacencies only on \texttt{Vlan100} and \texttt{Tunnel10/20}.
+  \item \textbf{IPv6 OSPFv3:} All three edge routers run \texttt{ipv6 router ospf 1} across \texttt{Tunnel10/20} (\texttt{ipv6 ospf network point-to-point}). Because the virtualized \texttt{vIOS-L2} distribution switches at HQ do not support OSPFv3, \texttt{HCMC-EDGE-RTR01} injects static routes for HQ IPv6 prefixes (\texttt{redistribute static}, with primary distance 1 via \texttt{DIST-SW01} and floating distance 5 via \texttt{DIST-SW02}), maintaining full Dual-Stack reachability.
+\end{itemize}
+
+\subsection{Overlay Routing (eBGP Direct Cloud) \& GRE over IPsec VPN}
+\subsubsection{eBGP Direct Cloud Access}
+Each site peers via eBGP directly with \texttt{ISP-CLOUD-RTR01 (AS 65100)}: HCMC uses \texttt{AS 65001} (\texttt{203.0.113.2}), Hanoi uses \texttt{AS 65002} (\texttt{198.51.100.2}), and Da Nang uses \texttt{AS 65003} (\texttt{192.0.2.2}). Each edge router advertises only its WAN \texttt{/30} prefix and receives ISP reachability (\texttt{0.0.0.0/0} and \texttt{8.8.8.8/32}), enabling branches to send SaaS/Internet traffic directly out their local ISP link without backhauling through HCMC.
+
+\subsubsection{Hub-and-Spoke GRE over IPsec}
+Inter-site corporate traffic traverses the public ISP through encrypted point-to-point GRE over IPsec tunnels anchored at \texttt{HCMC-EDGE-RTR01}:
+\begin{itemize}
+  \item \textbf{Tunnel10 (HCMC $\leftrightarrow$ Hanoi):} \texttt{10.255.255.1/30} $\leftrightarrow$ \texttt{10.255.255.2/30} between \texttt{203.0.113.2} and \texttt{198.51.100.2}.
+  \item \textbf{Tunnel20 (HCMC $\leftrightarrow$ Da Nang):} \texttt{10.255.255.5/30} $\leftrightarrow$ \texttt{10.255.255.6/30} between \texttt{203.0.113.2} and \texttt{192.0.2.2}.
+  \item \textbf{Cryptographic Profile:} IKE Phase 1 uses \texttt{AES-256}, \texttt{SHA-256}, \texttt{DH Group 14} (2048-bit), and Pre-Shared Key authentication. IKE Phase 2 uses \texttt{esp-aes 256} and \texttt{esp-sha256-hmac} in \textbf{Transport Mode} (saving 20 bytes of outer IP header overhead because GRE already encapsulates the tunnel endpoints).
+  \item \textbf{MTU \& MSS Optimization:} To prevent fragmentation caused by GRE (24 bytes) + IPsec ESP ($\sim$50--56 bytes) headers exceeding the 1500-byte Ethernet MTU, both tunnels configure \texttt{ip mtu 1400} and \texttt{ip tcp adjust-mss 1360}, alongside \texttt{qos pre-classify}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{graphics/Figure_6_5a_Tunnel_Ping_Verification.png}
+  \caption{Verification of GRE/IPsec \texttt{Tunnel10} and \texttt{Tunnel20} Status (\texttt{up/up}) and End-to-End Tunnel Ping}
+  \label{fig:tunnel_ping}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{graphics/Figure_6_5b_IPsec_SA_Verification.png}
+  \caption{Verification of Active ISAKMP SA (\texttt{QM\_IDLE}) and IPsec ESP Encryption/Decryption Packet Counters}
+  \label{fig:ipsec_sa}
+\end{figure}

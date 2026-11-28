@@ -1,0 +1,9 @@
+\babel@toc {english}{}\relax 
+\contentsline {table}{\numberline {1.1}{\ignorespaces Alignment of TVI Business Requirements with Network Design Controls}}{7}{table.caption.5}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces Verified Port-to-Port Cabling Matrix across HCMC HQ, Hanoi, Da Nang, and ISP}}{10}{table.caption.8}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces HCMC Headquarters VLSM Allocation (\texttt {10.10.0.0/16} \& Management \texttt {192.168.1.0/24})}}{11}{table.caption.9}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Branch VLSM Allocations for Hanoi (\texttt {10.20.0.0/16}) and Da Nang (\texttt {10.30.0.0/16})}}{11}{table.caption.10}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Hierarchical IPv6 GUA Allocation and Gateway Mapping}}{12}{table.caption.11}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces TVI WAN DiffServ MQC Policy (\texttt {TVI\_WAN\_QOS\_POLICY} on \texttt {Gi0/0})}}{17}{table.caption.14}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Summary of Live Verification Results on the 20-Node EVE-NG Lab}}{20}{table.caption.16}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Measured Live Failover Convergence Times}}{20}{table.caption.17}%

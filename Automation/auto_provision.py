@@ -49,6 +49,7 @@ TARGET_VLANS = {
     "20": "RND_ENGINEERING",
     "30": "LOGISTICS_OPS",
     "40": "GUEST",
+    "50": "HQ_SERVERS",
     "99": "MANAGEMENT",
     "100": "HQ_TRANSIT",
     "999": "BLACKHOLE",
